@@ -1,10 +1,7 @@
 import os
 import tempfile
-from pathlib import Path
 from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from typing import List, Dict, Any
 from datetime import datetime
@@ -33,11 +30,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Serve built React frontend as static files
-FRONTEND_DIST = Path(__file__).parent.parent / "frontend" / "dist"
-if FRONTEND_DIST.exists():
-    app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
-
 
 class SubmittalData(BaseModel):
     submittal_name: str
@@ -57,10 +49,7 @@ class RecalculateData(BaseModel):
 
 @app.get("/")
 async def root():
-    index = FRONTEND_DIST / "index.html"
-    if FRONTEND_DIST.exists() and index.exists():
-        return FileResponse(index)
-    return {"message": "InfraPulse EPC API — frontend not built. Run: cd frontend && npm run build"}
+    return {"message": "InfraPulse EPC API is running."}
 
 
 @app.get("/api/tasks")
@@ -137,12 +126,3 @@ async def get_all_rfis():
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
-
-
-# Catch-all route: serve React SPA index.html for all non-API routes
-@app.get("/{full_path:path}")
-async def serve_spa(full_path: str):
-    index = FRONTEND_DIST / "index.html"
-    if FRONTEND_DIST.exists() and index.exists():
-        return FileResponse(index)
-    return {"message": "Frontend not built. Run: cd frontend && npm run build"}
